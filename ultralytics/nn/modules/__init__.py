@@ -21,6 +21,8 @@ from .custom_block import (
     RepDWConv,
     MBRepConv,
     C2mbrep,
+    MBRepVGGConv,
+    C2mbrepvgg,
 )
 
 from .block import (
@@ -188,4 +190,6 @@ __all__ = (
     "RepDWConv",
     "MBRepConv",
     "C2mbrep",
+    "MBRepVGGConv",
+    "C2mbrepvgg",
 )

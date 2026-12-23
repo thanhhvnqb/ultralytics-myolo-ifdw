@@ -1,1 +1,1 @@
-yolo val detect data=coco.yaml model=$1.yaml batch=1 device=0 name=speed/$1
+yolo val detect data=coco.yaml model=$1.yaml batch=64 device=0 name=speed/$1

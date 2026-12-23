@@ -69,6 +69,7 @@ from ultralytics.nn.modules import (
     YOLOESegment,
     v10Detect,
     C2mbrep,
+    C2mbrepvgg,
 )
 from ultralytics.utils import (
     DEFAULT_CFG_DICT,
@@ -1583,6 +1584,7 @@ def parse_model(d, ch, verbose=True):  # model_dict, input_channels(3)
             C2fCIB,
             A2C2f,
             C2mbrep,
+            C2mbrepvgg,
         }
     )
     repeat_modules = frozenset(  # modules with 'repeat' arguments
@@ -1603,6 +1605,7 @@ def parse_model(d, ch, verbose=True):  # model_dict, input_channels(3)
             C2PSA,
             A2C2f,
             C2mbrep,
+            C2mbrepvgg,
         }
     )
     for i, (f, n, m, args) in enumerate(
@@ -1651,6 +1654,8 @@ def parse_model(d, ch, verbose=True):  # model_dict, input_channels(3)
             if m is C2fCIB:
                 legacy = False
             if m is C2mbrep:
+                legacy = False
+            if m is C2mbrepvgg:
                 legacy = False
         elif m is AIFI:
             args = [ch[f], *args]

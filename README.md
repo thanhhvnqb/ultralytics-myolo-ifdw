@@ -73,7 +73,7 @@ model = YOLO('myolo12n.pt')
 model.val(data='coco.yaml', save_json=True)
 ```
 
-## Training 
+## Training
 ```python
 from ultralytics import YOLO
 
@@ -82,8 +82,8 @@ model = YOLO('yolov12n.yaml')
 # Train the model
 results = model.train(
   data='coco.yaml',
-  epochs=600, 
-  batch=256, 
+  epochs=500,
+  batch=128,
   imgsz=640,
   scale=0.5,  # S:0.9; M:0.9; L:0.9; X:0.9
   mosaic=1.0,

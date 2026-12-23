@@ -8,7 +8,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from .conv import Conv, DWConv, autopad
+from .conv import Conv, DWConv, RepConv, autopad
 from .block import RepVGGDW, CIB, C2fCIB
 
 __all__ = (
@@ -21,6 +21,8 @@ __all__ = (
     "RepDWConv",
     "MBRepConv",
     "C2mbrep",
+    "MBRepVGGConv",
+    "C2mbrepvgg",
     "MB4RepConv",
     "C2mb4rep",
     "CFDWconv",
@@ -366,6 +368,48 @@ class C2mbrep(C2fCIB):
 
     def forward_split(self, x):
         """Forward pass using split() instead of chunk()."""
+        y = list(self.cv1(x).split((self.c, self.c), 1))
+        y.extend(m(y[-1]) for m in self.m)
+        return self.cv2(torch.cat(y, 1))
+
+
+class MBRepVGGConv(CIB):
+    """Mobile inverted block using RepVGG's 3x3 and 1x1 convolution branches."""
+
+    def __init__(self, c1, c2, shortcut=True, s=1, k=3, bn=False, e=6.0):
+        super().__init__(c1, c2)
+        c_ = int(c2 * e)
+        self.cv1 = Conv(c1, c_, k=1)
+        self.repconv = RepConv(c_, c_, k=k, s=s, bn=bn)
+        self.cv2 = Conv(c_, c2, k=1)
+        self.add = shortcut and c1 == c2 and s == 1
+
+    def forward(self, x):
+        """Apply the mobile RepVGG block."""
+        y = self.cv2(self.repconv(self.cv1(x)))
+        return x + y if self.add else y
+
+
+class C2mbrepvgg(C2fCIB):
+    """CSP bottleneck containing mobile RepVGG blocks."""
+
+    def __init__(self, c1, c2, n=1, shortcut=False, k=3, bn=False, e=0.25):
+        super().__init__(c1, c2)
+        self.c = int(c2 * e)
+        self.cv1 = Conv(c1, 2 * self.c, 1, 1)
+        self.cv2 = Conv((2 + n) * self.c, c2, 1)
+        self.m = nn.ModuleList(
+            MBRepVGGConv(self.c, self.c, shortcut, k=k, bn=bn) for _ in range(n)
+        )
+
+    def forward(self, x):
+        """Forward pass through the C2f layer."""
+        y = list(self.cv1(x).chunk(2, 1))
+        y.extend(m(y[-1]) for m in self.m)
+        return self.cv2(torch.cat(y, 1))
+
+    def forward_split(self, x):
+        """Forward pass using split instead of chunk."""
         y = list(self.cv1(x).split((self.c, self.c), 1))
         y.extend(m(y[-1]) for m in self.m)
         return self.cv2(torch.cat(y, 1))
